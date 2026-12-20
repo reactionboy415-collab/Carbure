@@ -68,11 +68,11 @@ final class BankFile
      *
      * @param string      $content  The content of the file
      * @param string|null $filename Its name (helps to tell the format)
-     * @return array{format: string, bank: BankId|null, account: string|null, transactions: list<array{date: string, rdate: string, amount: float, raw: string, type: int}>}
+     * @return array{format: string, bank: BankId|null, account: string|null, transactions: list<array{date: string, rdate: string, amount: float, raw: string, type: int, account: string|null}>}
      *               format (ofx, qif, camt, csv), bank (the profile that read a CSV file,
      *               null for another format or an unknown bank: columns guessed), account
      *               (number found in the file or null) and transactions
-     *               [{date, rdate, amount, raw, type}]
+     *               [{date, rdate, amount, raw, type, account}]
      * @throws Error If the file is empty, too large or not understood
      */
     public static function parse(string $content, ?string $filename = null): array
@@ -93,7 +93,7 @@ final class BankFile
             default => CsvReader::read($text, $content, $filename),
         };
 
-        $transactions = self::normalize($read['rows'], $read['day_first']);
+        $transactions = self::normalize($read['rows'], $read['day_first'], $read['account']);
         if (!$transactions) {
             throw new Error("No transaction found in the file", 422);
         }
@@ -136,12 +136,13 @@ final class BankFile
      * day and the month is found from the whole file, unless the bank tells it), amounts
      * as numbers, types.
      *
-     * @param list<BankRow> $rows     [{date, rdate, amount, raw, hint}]
-     * @param bool|null     $dayFirst Whether the day comes before the month (null: guessed)
-     * @return list<array{date: string, rdate: string, amount: float, raw: string, type: int}>
-     *              [{date, rdate, amount, raw, type}]
+     * @param list<BankRow> $rows      [{date, rdate, amount, raw, hint}]
+     * @param bool|null     $dayFirst  Whether the day comes before the month (null: guessed)
+     * @param string|null   $account   The account number
+     * @return list<array{date: string, rdate: string, amount: float, raw: string, type: int, account: string|null}>
+     *              [{date, rdate, amount, raw, type, account}]
      */
-    private static function normalize(array $rows, ?bool $dayFirst): array
+    private static function normalize(array $rows, ?bool $dayFirst, ?string $account): array
     {
         $dayFirst ??= self::dayFirst(array_merge(array_column($rows, 'date'), array_column($rows, 'rdate')));
         $transactions = [];
@@ -158,6 +159,7 @@ final class BankFile
                 'amount' => $amount,
                 'raw' => $raw,
                 'type' => self::type($raw, $row['hint']),
+                'account' => $account,
             ];
         }
         return $transactions;
