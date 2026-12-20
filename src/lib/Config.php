@@ -30,7 +30,7 @@ final class Config {
     const DEFAULTS = [
         'log_level' => 'info',
         'log_retention_days' => 0,
-        'savings_category' => 'Epargne',
+        'savings_category' => 31,
         'currency' => 'EUR',
         'next_month_day' => 25,
         'update_check' => true,
